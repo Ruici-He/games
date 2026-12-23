@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<style>
+  #memory-game-app {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #fdf6e3;
+    border-radius: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    text-align: center;
+    user-select: none;
+    color: #333;
+  }
+  #memory-game-app h2 {
+    margin: 0 0 12px 0;
+    color: #d35400;
+    font-size: 24px;
+  }
+  .control-panel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  .btn-group {
+    display: flex;
+    gap: 6px;
+    background: #fff;
+    padding: 6px;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .option-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #666;
+    transition: all 0.2s;
+  }
+  .option-btn.active {
+    background: #ff9f43;
+    color: white;
+    box-shadow: 0 2px 5px rgba(255,159,67,0.4);
+  }
+  .start-btn {
+    background: #10ac84;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(16,172,132,0.3);
+    transition: transform 0.1s;
+    margin-bottom: 12px;
+  }
+  .start-btn:active { transform: scale(0.96); }
+  .start-btn:hover { background: #1dd1a1; }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #fff;
+    padding: 10px 15px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .player-badge {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+  }
+  .player-badge.turn {
+    background: #fff2cc;
+    border-color: #f1c40f;
+    color: #b7950b;
+  }
+
+  #message-box {
+    min-height: 36px;
+    line-height: 36px;
+    font-size: 19px;
+    font-weight: bold;
+    color: #e67e22;
+    margin-bottom: 12px;
+  }
+  .board-container {
+    position: relative;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    perspective: 1000px;
+  }
+  .card {
+    aspect-ratio: 1 / 1;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.4s;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+  .card.matched .card-front {
+    background: #d4edda;
+    border-color: #28a745;
+  }
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    box-sizing: border-box;
+  }
+  .card-back {
+    background: linear-gradient(135deg, #74b9ff, #0984e3);
+    color: white;
+    font-size: 32px;
+    font-weight: bold;
+    border: 3px solid #fff;
+  }
+  .card-front {
+    background: #ffffff;
+    border: 3px solid #ffeaa7;
+    transform: rotateY(180deg);
+    font-size: 46px;
+  }
+  /* 預備倒數覆蓋層 */
+  #overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 14px;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+    font-size: 44px;
+    font-weight: bold;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    z-index: 10;
+  }
+  #overlay.show {
+    display: flex;
+  }
+</style>
+</head>
+<body>
+
+<div id="memory-game-app">
+  <h2>記憶翻牌大挑戰</h2>
+
+  <!-- 模式與主題選擇 -->
+  <div class="control-panel">
+    <div class="btn-group" id="mode-group">
+      <button class="option-btn active" data-mode="1p">單人模式</button>
+      <button class="option-btn" data-mode="2p">雙人模式</button>
+    </div>
+    <div class="btn-group" id="theme-group">
+      <button class="option-btn active" data-theme="animals">動物</button>
+      <button class="option-btn" data-theme="vehicles">交通工具</button>
+      <button class="option-btn" data-theme="flowers">花朵</button>
+    </div>
+  </div>
+
+  <button class="start-btn" id="start-btn">開始遊戲</button>
+
+  <!-- 狀態列 -->
+  <div class="status-bar" id="status-bar">
+    <span>⏱️ 時間：<span id="timer-display">0</span> 秒</span>
+    <span id="score-display">步數：0</span>
+  </div>
+
+  <!-- 鼓勵字幕與提示 -->
+  <div id="message-box">請選擇模式與主題，按下「開始遊戲」</div>
+
+  <!-- 4x4 卡牌區 -->
+  <div class="board-container">
+    <div class="card-grid" id="card-grid"></div>
+    <div id="overlay"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const THEMES = {
+    animals: ['🐶', '🐱', '🐰', '🐻', '🐼', '🦁', '🐸', '🦊', '🐧', '🐘'],
+    vehicles: ['🚗', '🚌', '🚑', '🚒', '🚜', '✈️', '🚀', '🚂', '🚢', '🚲'],
+    flowers: ['🌸', '🌹', '🌻', '🌷', '🌺', '🌼', '💐', '🪻', '🪷', '🌱']
+  };
+  const PRAISES = ['答對了！恭喜！🎉', '太厲害了！記性真好！🌟', '賓果！完全一樣！👏', '好棒喔！繼續保持！✨'];
+
+  let mode = '1p';
+  let theme = 'animals';
+  let cards = [];
+  let flippedCards = [];
+  let matchedCount = 0;
+  let isLocked = true; // 鎖定點擊（記憶中、倒數中、動畫中）
+  let gameActive = false;
+
+  // 數值狀態
+  let seconds = 0;
+  let steps = 0;
+  let currentPlayer = 1; // 1 或 2
+  let scores = { 1: 0, 2: 0 };
+
+  // 計時器參考
+  let memorizeInterval = null;
+  let gameTimerInterval = null;
+  let countdownTimeout = null;
+
+  // DOM 元素
+  const gridEl = document.getElementById('card-grid');
+  const startBtn = document.getElementById('start-btn');
+  const msgEl = document.getElementById('message-box');
+  const timerEl = document.getElementById('timer-display');
+  const scoreEl = document.getElementById('score-display');
+  const overlayEl = document.getElementById('overlay');
+
+  // 綁定模式按鈕
+  document.querySelectorAll('#mode-group .option-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mode-group .option-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      updateStatusBar();
+    });
+  });
+
+  // 綁定主題按鈕
+  document.querySelectorAll('#theme-group .option-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#theme-group .option-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      theme = btn.dataset.theme;
+    });
+  });
+
+  // 洗牌演算法
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function clearAllTimers() {
+    clearInterval(memorizeInterval);
+    clearInterval(gameTimerInterval);
+    clearTimeout(countdownTimeout);
+  }
+
+  function updateStatusBar() {
+    timerEl.textContent = seconds;
+    if (mode === '1p') {
+      scoreEl.innerHTML = `步數：${steps}`;
+    } else {
+      const p1Class = currentPlayer === 1 ? 'player-badge turn' : 'player-badge';
+      const p2Class = currentPlayer === 2 ? 'player-badge turn' : 'player-badge';
+      scoreEl.innerHTML = `
+        <span class="${p1Class}">玩家1: ${scores[1]}</span>
+        <span class="${p2Class}">玩家2: ${scores[2]}</span>
+      `;
+    }
+  }
+
+  // 建立 16 張初始牌面
+  function initEmptyBoard() {
+    gridEl.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-face card-back">?</div>
+        <div class="card-face card-front"></div>
+      `;
+      gridEl.appendChild(card);
+    }
+  }
+
+  function startGame() {
+    clearAllTimers();
+    overlayEl.classList.remove('show');
+    isLocked = true;
+    gameActive = false;
+    flippedCards = [];
+    matchedCount = 0;
+    seconds = 0;
+    steps = 0;
+    currentPlayer = 1;
+    scores = { 1: 0, 2: 0 };
+    updateStatusBar();
+
+    startBtn.textContent = '重新開始';
+
+    // 隨機挑 8 個圖案並複製成 16 張洗牌
+    const pool = shuffle(THEMES[theme]).slice(0, 8);
+    cards = shuffle([...pool, ...pool]);
+
+    gridEl.innerHTML = '';
+    cards.forEach((symbol, index) => {
+      const card = document.createElement('div');
+      card.className = 'card flipped'; // 一開始同時翻開
+      card.dataset.index = index;
+      card.dataset.symbol = symbol;
+      card.innerHTML = `
+        <div class="card-face card-back">?</div>
+        <div class="card-face card-front">${symbol}</div>
+      `;
+      card.addEventListener('click', () => handleCardClick(card));
+      gridEl.appendChild(card);
+    });
+
+    // 20 秒記憶倒數
+    let memLeft = 20;
+    msgEl.style.color = '#d35400';
+    msgEl.textContent = `快記住位置喔！還有 ${memLeft} 秒`;
+
+    memorizeInterval = setInterval(() => {
+      memLeft--;
+      if (memLeft > 0) {
+        msgEl.textContent = `快記住位置喔！還有 ${memLeft} 秒`;
+      } else {
+        clearInterval(memorizeInterval);
+        // 全部蓋起來
+        document.querySelectorAll('#card-grid .card').forEach(c => c.classList.remove('flipped'));
+        msgEl.textContent = '準備好了嗎？';
+        runReadyCountdown();
+      }
+    }, 1000);
+  }
+
+  // 預備 3、2、1、開始！
+  function runReadyCountdown() {
+    const seq = ['預備...', '3', '2', '1', '開始！'];
+    let i = 0;
+    overlayEl.classList.add('show');
+
+    function step() {
+      if (i < seq.length) {
+        overlayEl.textContent = seq[i];
+        i++;
+        countdownTimeout = setTimeout(step, 800);
+      } else {
+        overlayEl.classList.remove('show');
+        isLocked = false;
+        gameActive = true;
+        msgEl.style.color = '#2980b9';
+        msgEl.textContent = mode === '1p' ? '加油！開始翻牌吧！' : '輪到「玩家 1」翻牌！';
+        startGameTimer();
+      }
+    }
+    step();
+  }
+
+  function startGameTimer() {
+    gameTimerInterval = setInterval(() => {
+      seconds++;
+      timerEl.textContent = seconds;
+    }, 1000);
+  }
+
+  function handleCardClick(card) {
+    if (isLocked || !gameActive) return;
+    if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+    card.classList.add('flipped');
+    flippedCards.push(card);
+
+    if (flippedCards.length === 2) {
+      isLocked = true; // 鎖住避免一次翻超過兩張
+      steps++;
+      const [c1, c2] = flippedCards;
+
+      if (c1.dataset.symbol === c2.dataset.symbol) {
+        // 配對成功
+        c1.classList.add('matched');
+        c2.classList.add('matched');
+        matchedCount += 2;
+        if (mode === '2p') scores[currentPlayer]++;
+        updateStatusBar();
+
+        const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+        msgEl.style.color = '#27ae60';
+        msgEl.textContent = mode === '2p' ? `${praise} (玩家${currentPlayer}再翻一次)` : praise;
+
+        flippedCards = [];
+        if (matchedCount === 16) {
+          endGame();
+        } else {
+          setTimeout(() => { isLocked = false; }, 350);
+        }
+      } else {
+        // 配對失敗，自動蓋牌
+        msgEl.style.color = '#e74c3c';
+        msgEl.textContent = '差一點點，再試一次！';
+        setTimeout(() => {
+          c1.classList.remove('flipped');
+          c2.classList.remove('flipped');
+          flippedCards = [];
+          if (mode === '2p') {
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            msgEl.style.color = '#2980b9';
+            msgEl.textContent = `輪到「玩家 ${currentPlayer}」翻牌！`;
+          }
+          updateStatusBar();
+          isLocked = false;
+        }, 850);
+      }
+    }
+  }
+
+  function endGame() {
+    clearInterval(gameTimerInterval);
+    gameActive = false;
+    isLocked = true;
+    msgEl.style.color = '#8e44ad';
+    if (mode === '1p') {
+      msgEl.textContent = `🎊 全部完成！共花 ${seconds} 秒、${steps} 步！`;
+    } else {
+      let result = scores[1] > scores[2] ? '玩家 1 獲勝！🏆' : (scores[2] > scores[1] ? '玩家 2 獲勝！🏆' : '平手！都很棒！🤝');
+      msgEl.textContent = `🎊 遊戲結束！${result} (總計 ${seconds} 秒)`;
+    }
+  }
+
+  startBtn.addEventListener('click', startGame);
+  initEmptyBoard();
+})();
+</script>
+</body>
+</html>
