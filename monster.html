@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<style>
+  #monster-game-app {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px;
+    background: #f0f8ff;
+    border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    user-select: none;
+    color: #2d3436;
+    text-align: center;
+  }
+  #monster-game-app h2 {
+    margin: 0 0 10px 0;
+    color: #6c5ce7;
+    font-size: 24px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    padding: 10px 18px;
+    border-radius: 14px;
+    margin-bottom: 10px;
+    font-size: 17px;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .top-bar .timer.urgent {
+    color: #d63031;
+    animation: pulse 0.8s infinite;
+  }
+  .unlock-hint {
+    font-size: 14px;
+    color: #e17055;
+    margin-bottom: 8px;
+    min-height: 22px;
+    font-weight: bold;
+  }
+  /* 遊戲主戰場 */
+  #arena {
+    position: relative;
+    width: 100%;
+    height: 330px;
+    background: linear-gradient(180deg, #dff9fb 0%, #c7ecee 70%, #badc58 70%, #6ab04c 100%);
+    border: 4px solid #7ed6df;
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.08);
+    touch-action: manipulation;
+  }
+  /* 怪物樣式 */
+  .monster {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.08s;
+  }
+  .monster:active {
+    transform: scale(0.88);
+  }
+  .monster .visual {
+    line-height: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.18));
+  }
+  .monster.small .visual { font-size: 50px; }
+  .monster.medium .visual { font-size: 64px; }
+  .monster.large .visual svg { width: 88px; height: 88px; }
+  .monster.boss .visual svg { width: 132px; height: 132px; }
+
+  .monster .badge {
+    font-size: 12px;
+    background: rgba(255,255,255,0.94);
+    border-radius: 10px;
+    padding: 2px 7px;
+    margin-bottom: 3px;
+    font-weight: bold;
+    border: 1.5px solid #dfe6e9;
+    white-space: nowrap;
+  }
+  .hp-bar {
+    width: 60px;
+    height: 8px;
+    background: #dfe6e9;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #636e72;
+    margin-bottom: 2px;
+  }
+  .monster.boss .hp-bar {
+    width: 116px;
+    height: 12px;
+  }
+  .hp-fill {
+    height: 100%;
+    background: #00b894;
+    transition: width 0.1s;
+  }
+  .hp-text {
+    font-size: 12px;
+    font-weight: bold;
+    color: #2d3436;
+    margin-top: 1px;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+  }
+  /* 錯誤紅叉叉提示 */
+  .wrong-x {
+    position: absolute;
+    font-size: 42px;
+    font-weight: bold;
+    color: #d63031;
+    pointer-events: none;
+    animation: popFade 0.55s forwards;
+    z-index: 20;
+  }
+  .hit-fx {
+    position: absolute;
+    font-size: 24px;
+    font-weight: bold;
+    color: #fdcb6e;
+    text-shadow: 0 2px 3px rgba(0,0,0,0.45);
+    pointer-events: none;
+    animation: floatUp 0.5s forwards;
+    z-index: 20;
+  }
+  /* 中央公告覆蓋層 */
+  #banner {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.52);
+    color: #fff;
+    padding: 20px;
+    z-index: 30;
+  }
+  #banner.hidden { display: none; }
+  #banner h3 {
+    font-size: 28px;
+    margin: 0 0 10px 0;
+    text-shadow: 0 3px 8px rgba(0,0,0,0.5);
+  }
+  #banner p {
+    font-size: 16px;
+    margin: 0 0 16px 0;
+    line-height: 1.5;
+  }
+  .start-btn {
+    background: #00b894;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 19px;
+    font-weight: bold;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,184,148,0.4);
+  }
+  .start-btn:active { transform: scale(0.95); }
+
+  /* 底部道具切換區 */
+  .weapons-panel {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .weapon-btn {
+    background: #fff;
+    border: 3px solid #b2bec3;
+    border-radius: 14px;
+    padding: 10px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .weapon-btn .w-icon { font-size: 32px; }
+  .weapon-btn .w-name { font-size: 14px; font-weight: bold; }
+  .weapon-btn .w-desc { font-size: 11px; color: #636e72; }
+  .weapon-btn.active {
+    border-color: #6c5ce7;
+    background: #efeaff;
+    transform: translateY(-3px);
+    box-shadow: 0 5px 12px rgba(108,92,231,0.28);
+  }
+  .weapon-btn.locked {
+    background: #dfe6e9;
+    border-color: #b2bec3;
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  /* 動畫 */
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  @keyframes popFade {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.7); }
+    40% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+    100% { opacity: 0; transform: translate(-50%, -65%) scale(1); }
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -40px); }
+  }
+  .shake {
+    animation: shakeAnim 0.25s;
+  }
+  @keyframes shakeAnim {
+    0%, 100% { margin-left: 0; }
+    25% { margin-left: -6px; }
+    75% { margin-left: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="monster-game-app">
+  <h2>可愛怪物大作戰</h2>
+
+  <div class="top-bar">
+    <span>⏱️ 時間：<span id="mg-time" class="timer">90</span> 秒</span>
+    <span>🏆 得分：<span id="mg-score">0</span> 分</span>
+    <span>已解鎖道具：<span id="mg-unlock-status">3 / 4</span></span>
+  </div>
+
+  <div class="unlock-hint" id="mg-hint">前 75 秒拿到 25 分即可解鎖「終極魔法杖 🪄」打咖啡色大怪獸！</div>
+
+  <div id="arena">
+    <div id="banner">
+      <h3>準備好打敗可愛怪物了嗎？</h3>
+      <p>
+        👻 小怪物 3 下(1分)｜👾 中怪物 5 下(2分)｜綠色惡魔 15 下(5分)<br>
+        最後 15 秒將出現「咖啡色大怪獸」(25 下、10 分)！
+      </p>
+      <button class="start-btn" id="mg-start-btn">開始遊戲</button>
+    </div>
+  </div>
+
+  <div class="weapons-panel">
+    <button class="weapon-btn active" data-weapon="slipper">
+      <span class="w-icon">🩴</span>
+      <span class="w-name">可愛拖鞋</span>
+      <span class="w-desc">打小怪物 👻 (3下)</span>
+    </button>
+    <button class="weapon-btn" data-weapon="hammer">
+      <span class="w-icon">🔨</span>
+      <span class="w-name">氣球木槌</span>
+      <span class="w-desc">打中怪物 👾 (5下)</span>
+    </button>
+    <button class="weapon-btn" data-weapon="watergun">
+      <span class="w-icon">🔫</span>
+      <span class="w-name">彩虹水槍</span>
+      <span class="w-desc">打綠色惡魔 (15下)</span>
+    </button>
+    <button class="weapon-btn locked" id="btn-boss-weapon" data-weapon="wand" disabled>
+      <span class="w-icon" id="boss-weapon-icon">🔒</span>
+      <span class="w-name">終極魔法杖</span>
+      <span class="w-desc" id="boss-weapon-desc">25分解鎖</span>
+    </button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 自製可愛綠色惡魔 SVG
+  const GREEN_DEVIL_SVG = `
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- 惡魔角 -->
+      <path d="M22 30 Q14 10 30 22 Z" fill="#f1c40f" stroke="#2d3436" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M78 30 Q86 10 70 22 Z" fill="#f1c40f" stroke="#2d3436" stroke-width="3" stroke-linejoin="round"/>
+      <!-- 小翅膀 -->
+      <path d="M16 55 Q2 42 10 66 Q16 64 20 62 Z" fill="#00b894" stroke="#2d3436" stroke-width="2.5"/>
+      <path d="M84 55 Q98 42 90 66 Q84 64 80 62 Z" fill="#00b894" stroke="#2d3436" stroke-width="2.5"/>
+      <!-- 圓滾滾身體 -->
+      <circle cx="50" cy="54" r="34" fill="#55efc4" stroke="#2d3436" stroke-width="3.5"/>
+      <!-- 肚子 -->
+      <ellipse cx="50" cy="68" rx="18" ry="14" fill="#a8ffde"/>
+      <!-- 眼睛 -->
+      <circle cx="38" cy="46" r="7" fill="#fff" stroke="#2d3436" stroke-width="2.5"/>
+      <circle cx="62" cy="46" r="7" fill="#fff" stroke="#2d3436" stroke-width="2.5"/>
+      <circle cx="39" cy="47" r="3.5" fill="#2d3436"/>
+      <circle cx="61" cy="47" r="3.5" fill="#2d3436"/>
+      <!-- 調皮眉毛 -->
+      <path d="M29 36 L44 41" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/>
+      <path d="M71 36 L56 41" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/>
+      <!-- 腮紅 -->
+      <ellipse cx="27" cy="56" rx="5" ry="3" fill="#ff7675" opacity="0.6"/>
+      <ellipse cx="73" cy="56" rx="5" ry="3" fill="#ff7675" opacity="0.6"/>
+      <!-- 小尖牙嘴巴 -->
+      <path d="M37 61 Q50 71 63 61" fill="none" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/>
+      <polygon points="41,63 44,69 47,65" fill="#fff" stroke="#2d3436" stroke-width="1.5"/>
+      <polygon points="53,65 56,69 59,63" fill="#fff" stroke="#2d3436" stroke-width="1.5"/>
+    </svg>
+  `;
+
+  // 自製可愛咖啡色大怪獸 SVG
+  const BROWN_BOSS_SVG = `
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <!-- 頭頂王冠 -->
+      <polygon points="42,24 48,8 60,18 72,8 78,24" fill="#fdcb6e" stroke="#2d3436" stroke-width="3" stroke-linejoin="round"/>
+      <!-- 大耳朵/小角 -->
+      <path d="M26 36 Q12 16 34 26 Z" fill="#a26b42" stroke="#2d3436" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M94 36 Q108 16 86 26 Z" fill="#a26b42" stroke="#2d3436" stroke-width="3.5" stroke-linejoin="round"/>
+      <!-- 毛茸茸大身體 -->
+      <path d="M20 74 Q16 30 60 26 Q104 30 100 74 Q102 104 60 106 Q18 104 20 74 Z" fill="#8d5524" stroke="#2d3436" stroke-width="4"/>
+      <!-- 淺咖啡大肚子 -->
+      <ellipse cx="60" cy="82" rx="26" ry="18" fill="#c68642"/>
+      <!-- 大眼睛 -->
+      <circle cx="44" cy="54" r="10" fill="#fff" stroke="#2d3436" stroke-width="3"/>
+      <circle cx="76" cy="54" r="10" fill="#fff" stroke="#2d3436" stroke-width="3"/>
+      <circle cx="46" cy="55" r="4.5" fill="#2d3436"/>
+      <circle cx="74" cy="55" r="4.5" fill="#2d3436"/>
+      <circle cx="48" cy="53" r="1.5" fill="#fff"/>
+      <circle cx="76" cy="53" r="1.5" fill="#fff"/>
+      <!-- 濃眉毛 -->
+      <path d="M31 41 L52 46" stroke="#2d3436" stroke-width="4" stroke-linecap="round"/>
+      <path d="M89 41 L68 46" stroke="#2d3436" stroke-width="4" stroke-linecap="round"/>
+      <!-- 嘴巴與牙齒 -->
+      <path d="M40 71 Q60 85 80 71 Z" fill="#d63031" stroke="#2d3436" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="46,72 51,79 56,73" fill="#fff"/>
+      <polygon points="64,73 69,79 74,72" fill="#fff"/>
+      <!-- 小腳ㄚ -->
+      <ellipse cx="40" cy="106" rx="11" ry="6" fill="#6f4118" stroke="#2d3436" stroke-width="3"/>
+      <ellipse cx="80" cy="106" rx="11" ry="6" fill="#6f4118" stroke="#2d3436" stroke-width="3"/>
+    </svg>
+  `;
+
+  const TYPES = {
+    small:  { name: '小怪物',     html: '👻',            hp: 3,  score: 1,  weapon: 'slipper',  icon: '🩴', speed: 1.45 },
+    medium: { name: '中怪物',     html: '👾',            hp: 5,  score: 2,  weapon: 'hammer',   icon: '🔨', speed: 1.1 },
+    large:  { name: '綠色惡魔',   html: GREEN_DEVIL_SVG, hp: 15, score: 5,  weapon: 'watergun', icon: '🔫', speed: 0.72 },
+    boss:   { name: '咖啡大怪獸', html: BROWN_BOSS_SVG,  hp: 25, score: 10, weapon: 'wand',     icon: '🪄', speed: 0.55 }
+  };
+
+  const MAX_MONSTERS_ON_SCREEN = 3; // 同時最多出現 3 隻怪物
+
+  let gameRunning = false;
+  let timeLeft = 90;
+  let score = 0;
+  let selectedWeapon = 'slipper';
+  let bossWeaponUnlocked = false;
+  let bossPhase = false;
+  let monsters = [];
+  let monsterIdSeq = 0;
+
+  let timerInterval = null;
+  let spawnTimeout = null;
+  let animFrameId = null;
+
+  const arena = document.getElementById('arena');
+  const banner = document.getElementById('banner');
+  const timeEl = document.getElementById('mg-time');
+  const scoreEl = document.getElementById('mg-score');
+  const unlockEl = document.getElementById('mg-unlock-status');
+  const hintEl = document.getElementById('mg-hint');
+  const bossBtn = document.getElementById('btn-boss-weapon');
+  const bossIcon = document.getElementById('boss-weapon-icon');
+  const bossDesc = document.getElementById('boss-weapon-desc');
+
+  // 武器按鈕切換
+  document.querySelectorAll('.weapon-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedWeapon = btn.dataset.weapon;
+    });
+  });
+
+  function updateHUD() {
+    timeEl.textContent = timeLeft;
+    scoreEl.textContent = score;
+    if (timeLeft <= 15) {
+      timeEl.classList.add('urgent');
+    } else {
+      timeEl.classList.remove('urgent');
+    }
+
+    // 檢查前 75 秒是否達 25 分解鎖第 4 道具
+    if (!bossWeaponUnlocked && !bossPhase && score >= 25) {
+      bossWeaponUnlocked = true;
+      bossBtn.disabled = false;
+      bossBtn.classList.remove('locked');
+      bossIcon.textContent = '🪄';
+      bossDesc.textContent = '打咖啡大怪獸(25下)';
+      unlockEl.textContent = '4 / 4';
+      hintEl.style.color = '#6c5ce7';
+      hintEl.textContent = '🎉 恭喜達成 25 分！已解鎖「終極魔法杖 🪄」準備迎接大怪獸吧！';
+    }
+  }
+
+  function showEffect(x, y, text, className) {
+    const fx = document.createElement('div');
+    fx.className = className;
+    fx.style.left = x + 'px';
+    fx.style.top = y + 'px';
+    fx.textContent = text;
+    arena.appendChild(fx);
+    setTimeout(() => fx.remove(), 560);
+  }
+
+  function spawnMonster(typeKey) {
+    const cfg = TYPES[typeKey];
+    const el = document.createElement('div');
+    el.className = `monster ${typeKey}`;
+
+    const m = {
+      id: ++monsterIdSeq,
+      type: typeKey,
+      cfg: cfg,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      x: arena.clientWidth + 10,
+      y: typeKey === 'boss' ? 75 : Math.floor(Math.random() * (arena.clientHeight - 155)) + 15,
+      el: el
+    };
+
+    el.innerHTML = `
+      <div class="badge">${cfg.icon} ${cfg.name}</div>
+      <div class="hp-bar"><div class="hp-fill" style="width:100%"></div></div>
+      <div class="visual">${cfg.html}</div>
+      <div class="hp-text">${m.hp} / ${m.maxHp}</div>
+    `;
+
+    el.style.left = m.x + 'px';
+    el.style.top = m.y + 'px';
+
+    // 點擊怪物事件
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      if (!gameRunning) return;
+
+      const rect = arena.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      if (selectedWeapon !== m.cfg.weapon) {
+        // 選錯道具，顯示紅色叉叉
+        showEffect(clickX, clickY, '❌', 'wrong-x');
+        el.classList.remove('shake');
+        void el.offsetWidth;
+        el.classList.add('shake');
+        return;
+      }
+
+      // 選對道具，扣血
+      m.hp--;
+      showEffect(clickX, clickY, '-1', 'hit-fx');
+      const pct = Math.max(0, (m.hp / m.maxHp) * 100);
+      el.querySelector('.hp-fill').style.width = pct + '%';
+      el.querySelector('.hp-text').textContent = `${m.hp} / ${m.maxHp}`;
+
+      if (m.hp <= 0) {
+        score += m.cfg.score;
+        updateHUD();
+        showEffect(m.x + 35, m.y + 30, `+${m.cfg.score}分!`, 'hit-fx');
+        el.remove();
+        monsters = monsters.filter(item => item.id !== m.id);
+
+        if (m.type === 'boss') {
+          endGame(true);
+        }
+      }
+    });
+
+    arena.appendChild(el);
+    monsters.push(m);
+  }
+
+  function scheduleNextSpawn() {
+    if (!gameRunning || bossPhase) return;
+
+    // 控制場上怪物數量，少於上限才生成新怪物
+    if (monsters.length < MAX_MONSTERS_ON_SCREEN) {
+      const r = Math.random();
+      let type = 'small';
+      if (r > 0.72) type = 'large';
+      else if (r > 0.38) type = 'medium';
+      spawnMonster(type);
+    }
+
+    const delay = 2200 + Math.random() * 1200; // 2.2 ~ 3.4 秒出現一隻
+    spawnTimeout = setTimeout(scheduleNextSpawn, delay);
+  }
+
+  function enterBossPhase() {
+    bossPhase = true;
+    clearTimeout(spawnTimeout);
+    // 清空場上所有小中大怪物
+    monsters.forEach(m => m.el.remove());
+    monsters = [];
+
+    if (bossWeaponUnlocked) {
+      hintEl.style.color = '#d63031';
+      hintEl.textContent = '⚠️ 咖啡色大怪獸登場！快切換「終極魔法杖 🪄」連點 25 下！';
+    } else {
+      hintEl.style.color = '#d63031';
+      hintEl.textContent = '⚠️ 咖啡色大怪獸登場！（未達 25 分解鎖魔法杖，下次加油喔！）';
+    }
+
+    spawnMonster('boss');
+  }
+
+  function gameLoop() {
+    if (!gameRunning) return;
+    for (let i = monsters.length - 1; i >= 0; i--) {
+      const m = monsters[i];
+      m.x -= m.cfg.speed;
+      m.el.style.left = m.x + 'px';
+
+      // 跑到最左邊直接溜走，不扣分
+      if (m.x < -150) {
+        m.el.remove();
+        monsters.splice(i, 1);
+      }
+    }
+    animFrameId = requestAnimationFrame(gameLoop);
+  }
+
+  function endGame(defeatedBoss) {
+    gameRunning = false;
+    clearInterval(timerInterval);
+    clearTimeout(spawnTimeout);
+    cancelAnimationFrame(animFrameId);
+
+    monsters.forEach(m => m.el.remove());
+    monsters = [];
+
+    let title = defeatedBoss ? '🎉 太神啦！打敗咖啡色大怪獸！' : '⏰ 時間到！遊戲結束！';
+    let detail = defeatedBoss
+      ? `你在最後一刻成功收服大怪獸，總得分：${score} 分！`
+      : (bossWeaponUnlocked
+          ? `可惜大怪獸溜走了，本次總得分：${score} 分，再挑戰一次吧！`
+          : `本次總得分：${score} 分（前 75 秒達 25 分就能解鎖終極魔法杖喔！）`);
+
+    banner.innerHTML = `
+      <h3>${title}</h3>
+      <p>${detail}</p>
+      <button class="start-btn" id="mg-restart-btn">再玩一次</button>
+    `;
+    banner.classList.remove('hidden');
+    document.getElementById('mg-restart-btn').addEventListener('click', startGame);
+  }
+
+  function startGame() {
+    gameRunning = true;
+    timeLeft = 90;
+    score = 0;
+    bossWeaponUnlocked = false;
+    bossPhase = false;
+    selectedWeapon = 'slipper';
+    monsters.forEach(m => m.el.remove());
+    monsters = [];
+
+    // 重置武器列
+    document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.weapon-btn[data-weapon="slipper"]').classList.add('active');
+    bossBtn.disabled = true;
+    bossBtn.classList.add('locked');
+    bossIcon.textContent = '🔒';
+    bossDesc.textContent = '25分解鎖';
+    unlockEl.textContent = '3 / 4';
+    hintEl.style.color = '#e17055';
+    hintEl.textContent = '前 75 秒拿到 25 分即可解鎖「終極魔法杖 🪄」打咖啡色大怪獸！';
+
+    banner.classList.add('hidden');
+    updateHUD();
+
+    scheduleNextSpawn();
+    gameLoop();
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateHUD();
+
+      if (timeLeft === 15 && !bossPhase) {
+        enterBossPhase();
+      }
+      if (timeLeft <= 0) {
+        endGame(false);
+      }
+    }, 1000);
+  }
+
+  document.getElementById('mg-start-btn').addEventListener('click', startGame);
+})();
+</script>
+</body>
+</html>
