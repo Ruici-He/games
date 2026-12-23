@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寶貝專注力小遊戲大廳</title>
+<style>
+  body {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    background: linear-gradient(135deg, #fdf6e3 0%, #e0f7fa 100%);
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px 16px;
+    text-align: center;
+    color: #2d3436;
+  }
+  h1 {
+    color: #d35400;
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+  p.subtitle {
+    color: #636e72;
+    font-size: 16px;
+    margin: 0 0 24px 0;
+  }
+  .game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+  .game-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 24px 16px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+    border: 3px solid transparent;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .game-card:active {
+    transform: scale(0.96);
+  }
+  .game-card .icon { font-size: 48px; }
+  .game-card .title { font-size: 20px; font-weight: bold; }
+  .game-card .desc { font-size: 13px; color: #636e72; }
+
+  .c1 { border-color: #ff9f43; }
+  .c2 { border-color: #a29bfe; }
+  .c3 { border-color: #2ecc71; }
+  .c4 { border-color: #f1c40f; }
+  .c5 { border-color: #74b9ff; }
+</style>
+</head>
+<body>
+
+  <h1>🎮 寶貝專注力小遊戲大廳</h1>
+  <p class="subtitle">選一個喜歡的遊戲，開始今天的小挑戰吧！</p>
+
+  <div class="game-grid">
+    <a class="game-card c1" href="memory.html">
+      <span class="icon">🃏</span>
+      <span class="title">記憶翻牌</span>
+      <span class="desc">單人 / 雙人｜動物・交通工具・花朵</span>
+    </a>
+
+    <a class="game-card c2" href="monster.html">
+      <span class="icon">👾</span>
+      <span class="title">可愛怪物大作戰</span>
+      <span class="desc">切換道具打怪｜解鎖終極魔法杖</span>
+    </a>
+
+    <a class="game-card c3" href="stoplight.html">
+      <span class="icon">🚦</span>
+      <span class="title">紅綠燈停看聽</span>
+      <span class="desc">初・中・高階｜練習煞車與忍住不點</span>
+    </a>
+
+    <a class="game-card c4" href="schulte.html">
+      <span class="icon">🔢</span>
+      <span class="title">數字尋寶（舒爾特方格）</span>
+      <span class="desc">3×3～7×7｜煙火慶祝・前五名排行榜</span>
+    </a>
+
+    <a class="game-card c5" href="maze.html">
+      <span class="icon">🐢</span>
+      <span class="title">慢慢走迷宮</span>
+      <span class="desc">寬路・領航星・雙手不對稱軌道</span>
+    </a>
+  </div>
+
+</body>
+</html>
