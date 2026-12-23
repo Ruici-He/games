@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<style>
+  #sl-app {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #f5f6fa;
+    border-radius: 22px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    text-align: center;
+    user-select: none;
+    color: #2d3436;
+  }
+  #sl-app h2 {
+    margin: 0 0 12px 0;
+    color: #2c3e50;
+    font-size: 24px;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* 首頁等級選擇 */
+  .level-card-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .level-select-btn {
+    border: 3px solid transparent;
+    border-radius: 16px;
+    padding: 16px 20px;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+  }
+  .level-select-btn:active { transform: scale(0.98); }
+  .level-1 { background: #e8f8f5; border-color: #1abc9c; color: #16a085; }
+  .level-2 { background: #fef9e7; border-color: #f1c40f; color: #d35400; }
+  .level-3 { background: #f4ecf7; border-color: #9b59b6; color: #8e44ad; }
+  .lv-icon { font-size: 36px; }
+  .lv-info h3 { margin: 0 0 4px 0; font-size: 18px; }
+  .lv-info p { margin: 0; font-size: 13px; color: #555; }
+
+  /* 狀態與指令列 */
+  .top-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  .small-btn {
+    background: #dfe6e9;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #2d3436;
+  }
+  .small-btn.voice-on {
+    background: #74b9ff;
+    color: #fff;
+  }
+  .status-bar {
+    display: flex;
+    justify-content: space-around;
+    background: #fff;
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .rule-banner {
+    background: #2c3e50;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 19px;
+    font-weight: bold;
+    margin-bottom: 14px;
+    min-height: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  }
+
+  /* 遊戲主舞台 */
+  #stage {
+    height: 280px;
+    background: #ffffff;
+    border: 4px solid #dcdde1;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s, border-color 0.15s;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  #stage.bg-green { background: #d4edda; border-color: #28a745; }
+  #stage.bg-red { background: #f8d7da; border-color: #e74c3c; }
+  #stage.bg-blue { background: #d1ecf1; border-color: #17a2b8; }
+  #stage.bg-yellow { background: #fff3cd; border-color: #ffc107; }
+
+  .target-wrapper {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .crown-hat {
+    font-size: 46px;
+    line-height: 1;
+    margin-bottom: -14px;
+    z-index: 2;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+  }
+  .main-emoji {
+    font-size: 105px;
+    line-height: 1;
+    filter: drop-shadow(0 5px 8px rgba(0,0,0,0.15));
+  }
+  .stage-label {
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 8px;
+    color: #2d3436;
+  }
+
+  /* 回饋訊息 */
+  #feedback-box {
+    min-height: 36px;
+    line-height: 36px;
+    font-size: 19px;
+    font-weight: bold;
+    margin-bottom: 10px;
+  }
+  .primary-btn {
+    background: #10ac84;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(16,172,132,0.3);
+  }
+  .primary-btn:active { transform: scale(0.96); }
+
+  /* 晃動動畫 */
+  .shake { animation: shakeAnim 0.3s; }
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="sl-app">
+  <h2>🚦 紅綠燈衝動控制大挑戰</h2>
+
+  <!-- 畫面 1：選擇等級 -->
+  <div id="sl-screen-menu" class="screen active">
+    <p style="font-size:16px; color:#636e72; margin:4px 0 12px 0;">
+      練習「先看清楚再點」與「忍住煞車」！請選擇挑戰等級：
+    </p>
+    <div class="level-card-group">
+      <button class="level-select-btn level-1" data-lv="1">
+        <span class="lv-icon">🟢</span>
+        <div class="lv-info">
+          <h3>等級 1（初階）：綠燈點、紅燈停</h3>
+          <p>綠色可愛動物要點一下，紅色炸彈／睡覺熊要忍住不點！</p>
+        </div>
+      </button>
+      <button class="level-select-btn level-2" data-lv="2">
+        <span class="lv-icon">👑</span>
+        <div class="lv-info">
+          <h3>等級 2（中階）：戴皇冠才可以點</h3>
+          <p>動物們跑出來了！只有頭上有戴皇冠 👑 的才可以點喔！</p>
+        </div>
+      </button>
+      <button class="level-select-btn level-3" data-lv="3">
+        <span class="lv-icon">🔊</span>
+        <div class="lv-info">
+          <h3>等級 3（高階）：聽指令大逆轉</h3>
+          <p>每 5 題會換一次規則（例如：只點紅色／只點綠色），附語音提示！</p>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- 畫面 2：遊戲進行中 -->
+  <div id="sl-screen-play" class="screen">
+    <div class="top-controls">
+      <button class="small-btn" id="sl-btn-back">⬅ 回選單</button>
+      <span id="sl-lv-badge" style="font-weight:bold; color:#2c3e50;">等級 1</span>
+      <button class="small-btn voice-on" id="sl-btn-voice">🔊 語音：開</button>
+    </div>
+
+    <div class="status-bar">
+      <span>🎯 題目：<span id="sl-round">0</span> / <span id="sl-total">15</span></span>
+      <span>🏆 得分：<span id="sl-score">0</span></span>
+      <span>🔥 連勝：<span id="sl-streak">0</span></span>
+    </div>
+
+    <div class="rule-banner" id="sl-rule-banner">規則說明</div>
+
+    <div id="stage">
+      <div style="font-size:22px; color:#636e72; font-weight:bold;">準備好了嗎？</div>
+      <div style="margin-top:14px;">
+        <button class="primary-btn" id="sl-btn-start">開始挑戰！</button>
+      </div>
+    </div>
+
+    <div id="feedback-box"></div>
+  </div>
+
+  <!-- 畫面 3：結算畫面 -->
+  <div id="sl-screen-result" class="screen">
+    <div style="background:#fff; padding:24px; border-radius:18px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+      <h3 style="font-size:26px; margin:0 0 10px 0; color:#e67e22;">🎉 挑戰完成！</h3>
+      <p id="sl-result-summary" style="font-size:18px; line-height:1.6; margin:10px 0 20px 0;"></p>
+      <button class="primary-btn" id="sl-btn-retry">再玩一次</button>
+      <button class="small-btn" id="sl-btn-result-menu" style="padding:12px 20px; font-size:16px; margin-left:8px;">換其他等級</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const TOTAL_ROUNDS = 15;
+  const ANIMALS = ['🐰', '🐶', '🐱', '🐼', '🦊', '🐸', '🐧', '🐻'];
+
+  let currentLevel = 1;
+  let voiceEnabled = true;
+  let isPlaying = false;
+  let waitingBlank = false; // 緩衝空白時間
+  let round = 0;
+  let score = 0;
+  let streak = 0;
+  let currentGo = false;    // 本題是否該點
+  let responded = false;    // 本題是否已點擊
+  let lv3TargetColor = 'green'; // 高階目標色: green / red / blue
+
+  let roundTimer = null;
+  let nextTimer = null;
+
+  const screenMenu = document.getElementById('sl-screen-menu');
+  const screenPlay = document.getElementById('sl-screen-play');
+  const screenResult = document.getElementById('sl-screen-result');
+  const stage = document.getElementById('stage');
+  const ruleBanner = document.getElementById('sl-rule-banner');
+  const feedbackBox = document.getElementById('feedback-box');
+  const roundEl = document.getElementById('sl-round');
+  const totalEl = document.getElementById('sl-total');
+  const scoreEl = document.getElementById('sl-score');
+  const streakEl = document.getElementById('sl-streak');
+  const voiceBtn = document.getElementById('sl-btn-voice');
+
+  totalEl.textContent = TOTAL_ROUNDS;
+
+  function showScreen(target) {
+    [screenMenu, screenPlay, screenResult].forEach(s => s.classList.remove('active'));
+    target.classList.add('active');
+  }
+
+  function speak(text) {
+    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-TW';
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }
+
+  function clearTimers() {
+    clearTimeout(roundTimer);
+    clearTimeout(nextTimer);
+  }
+
+  function updateHUD() {
+    roundEl.textContent = round;
+    scoreEl.textContent = score;
+    streakEl.textContent = streak;
+  }
+
+  function setStageBg(bgClass) {
+    stage.classList.remove('bg-green', 'bg-red', 'bg-blue', 'bg-yellow');
+    if (bgClass) stage.classList.add(bgClass);
+  }
+
+  // 選擇等級進入準備畫面
+  function selectLevel(lv) {
+    currentLevel = lv;
+    clearTimers();
+    isPlaying = false;
+    round = 0;
+    score = 0;
+    streak = 0;
+    updateHUD();
+    feedbackBox.textContent = '';
+    setStageBg('');
+
+    const names = {
+      1: '等級 1（初階）',
+      2: '等級 2（中階）',
+      3: '等級 3（高階）'
+    };
+    document.getElementById('sl-lv-badge').textContent = names[lv];
+
+    if (lv === 1) {
+      ruleBanner.textContent = '🟢 綠燈動物就點 ｜ 🔴 紅燈要忍住！';
+    } else if (lv === 2) {
+      ruleBanner.textContent = '👑 有戴皇冠才可以點 ｜ 沒戴要忍住！';
+    } else {
+      ruleBanner.textContent = '🔊 聽清楚指令！每 5 題會換顏色喔！';
+    }
+
+    stage.innerHTML = `
+      <div style="font-size:20px; color:#636e72; font-weight:bold;">看清楚上方規則，準備好了嗎？</div>
+      <div style="margin-top:16px;">
+        <button class="primary-btn" id="sl-btn-start">開始挑戰！</button>
+      </div>
+    `;
+    document.getElementById('sl-btn-start').addEventListener('click', (e) => {
+      e.stopPropagation();
+      startGame();
+    });
+
+    showScreen(screenPlay);
+  }
+
+  function startGame() {
+    isPlaying = true;
+    round = 0;
+    score = 0;
+    streak = 0;
+    lv3TargetColor = 'green';
+    updateHUD();
+    feedbackBox.textContent = '';
+    nextRound();
+  }
+
+  function nextRound() {
+    if (!isPlaying) return;
+    if (round >= TOTAL_ROUNDS) {
+      endGame();
+      return;
+    }
+
+    // 空白緩衝 0.55 秒，讓視線歸零
+    waitingBlank = true;
+    setStageBg('');
+    stage.innerHTML = '<div style="font-size:28px; color:#b2bec3;">• • •</div>';
+
+    nextTimer = setTimeout(() => {
+      if (!isPlaying) return;
+      round++;
+      updateHUD();
+      waitingBlank = false;
+      responded = false;
+      showStimulus();
+    }, 550);
+  }
+
+  function showStimulus() {
+    const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+    let duration = 2200; // 停留時間(毫秒)
+
+    if (currentLevel === 1) {
+      // 約 72% 綠燈(要點)，28% 紅燈(忍住)
+      currentGo = Math.random() < 0.72;
+      if (currentGo) {
+        setStageBg('bg-green');
+        stage.innerHTML = `
+          <div class="target-wrapper">
+            <div class="main-emoji">${animal}</div>
+            <div class="stage-label">🟢 綠燈！快點牠！</div>
+          </div>`;
+      } else {
+        setStageBg('bg-red');
+        const noIcon = Math.random() < 0.5 ? '💣' : '😴';
+        const noText = noIcon === '💣' ? '🔴 紅燈炸彈！忍住！' : '🔴 睡覺中！不要吵牠！';
+        stage.innerHTML = `
+          <div class="target-wrapper">
+            <div class="main-emoji">${noIcon}</div>
+            <div class="stage-label">${noText}</div>
+          </div>`;
+      }
+      duration = 2100;
+    } else if (currentLevel === 2) {
+      // 約 68% 有戴皇冠(要點)，32% 沒戴皇冠(忍住)
+      currentGo = Math.random() < 0.68;
+      setStageBg('bg-yellow');
+      if (currentGo) {
+        stage.innerHTML = `
+          <div class="target-wrapper">
+            <div class="crown-hat">👑</div>
+            <div class="main-emoji">${animal}</div>
+            <div class="stage-label">有戴皇冠！</div>
+          </div>`;
+      } else {
+        stage.innerHTML = `
+          <div class="target-wrapper">
+            <div class="main-emoji">${animal}</div>
+            <div class="stage-label">沒有戴皇冠…</div>
+          </div>`;
+      }
+      duration = 2100;
+    } else {
+      // 等級 3：每 5 題切換一次目標顏色
+      if (round === 1 || round === 6 || round === 11) {
+        const pool = ['green', 'red', 'blue'].filter(c => c !== lv3TargetColor || round === 1);
+        lv3TargetColor = pool[Math.floor(Math.random() * pool.length)];
+        const colorNames = { green: '綠色 🟢', red: '紅色 🔴', blue: '藍色 🔵' };
+        const speakNames = { green: '現在只有綠色可以點', red: '換規則囉，現在只有紅色可以點', blue: '注意聽，現在只有藍色可以點' };
+        ruleBanner.textContent = `指令：現在只有「${colorNames[lv3TargetColor]}」可以點！`;
+        speak(speakNames[lv3TargetColor]);
+      }
+
+      // 65% 機率出現目標色，35% 出現干擾色
+      const allColors = ['green', 'red', 'blue'];
+      let showColor;
+      if (Math.random() < 0.65) {
+        showColor = lv3TargetColor;
+      } else {
+        const others = allColors.filter(c => c !== lv3TargetColor);
+        showColor = others[Math.floor(Math.random() * others.length)];
+      }
+      currentGo = (showColor === lv3TargetColor);
+      setStageBg('bg-' + showColor);
+      stage.innerHTML = `
+        <div class="target-wrapper">
+          <div class="main-emoji">${animal}</div>
+        </div>`;
+      duration = 1900;
+    }
+
+    // 時間到時的判斷
+    roundTimer = setTimeout(() => {
+      if (!isPlaying || responded) return;
+      responded = true;
+      if (!currentGo) {
+        // 成功忍住沒點！加分鼓勵
+        score++;
+        streak++;
+        feedbackBox.style.color = '#10ac84';
+        feedbackBox.textContent = '🌟 忍住成功！煞車超棒 +1 分！';
+      } else {
+        // 該點但沒點到
+        streak = 0;
+        feedbackBox.style.color = '#e67e22';
+        feedbackBox.textContent = '差一點點沒抓到，下一題加油！';
+      }
+      updateHUD();
+      nextRound();
+    }, duration);
+  }
+
+  // 點擊舞台事件
+  stage.addEventListener('pointerdown', () => {
+    if (!isPlaying || waitingBlank || responded) return;
+    responded = true;
+    clearTimeout(roundTimer);
+
+    if (currentGo) {
+      score++;
+      streak++;
+      feedbackBox.style.color = '#10ac84';
+      feedbackBox.textContent = '🎉 答對了！反應真快 +1 分！';
+    } else {
+      streak = 0;
+      feedbackBox.style.color = '#d63031';
+      feedbackBox.textContent = '哎呀！這題要煞車忍住喔，下一題試試看！';
+      stage.classList.remove('shake');
+      void stage.offsetWidth;
+      stage.classList.add('shake');
+    }
+    updateHUD();
+    setTimeout(nextRound, 450);
+  });
+
+  function endGame() {
+    isPlaying = false;
+    clearTimers();
+    setStageBg('');
+    let msg = '';
+    if (score >= 13) msg = `太厲害了！你拿到了 ${score} / ${TOTAL_ROUNDS} 分，簡直是煞車小達人！🏆`;
+    else if (score >= 9) msg = `表現很棒喔！總共得到 ${score} / ${TOTAL_ROUNDS} 分，專注力越來越好了！🌟`;
+    else msg = `完成挑戰！得到 ${score} / ${TOTAL_ROUNDS} 分，多練習幾次一定會更厲害！💪`;
+
+    document.getElementById('sl-result-summary').textContent = msg;
+    showScreen(screenResult);
+    speak(`挑戰完成，你得到 ${score} 分！`);
+  }
+
+  // 事件綁定
+  document.querySelectorAll('.level-select-btn').forEach(btn => {
+    btn.addEventListener('click', () => selectLevel(Number(btn.dataset.lv)));
+  });
+
+  document.getElementById('sl-btn-back').addEventListener('click', () => {
+    clearTimers();
+    isPlaying = false;
+    showScreen(screenMenu);
+  });
+
+  document.getElementById('sl-btn-result-menu').addEventListener('click', () => {
+    showScreen(screenMenu);
+  });
+
+  document.getElementById('sl-btn-retry').addEventListener('click', () => {
+    selectLevel(currentLevel);
+  });
+
+  voiceBtn.addEventListener('click', () => {
+    voiceEnabled = !voiceEnabled;
+    if (voiceEnabled) {
+      voiceBtn.textContent = '🔊 語音：開';
+      voiceBtn.classList.add('voice-on');
+    } else {
+      voiceBtn.textContent = '🔇 語音：關';
+      voiceBtn.classList.remove('voice-on');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+  });
+})();
+</script>
+</body>
+</html>
