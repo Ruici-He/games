@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<style>
+  #schulte-app {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    max-width: 580px;
+    margin: 0 auto;
+    padding: 20px;
+    background: #fff9f0;
+    border-radius: 22px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    text-align: center;
+    user-select: none;
+    color: #2d3436;
+    position: relative;
+    overflow: hidden;
+  }
+  #schulte-app h2 {
+    margin: 0 0 12px 0;
+    color: #e67e22;
+    font-size: 25px;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* 姓名輸入首頁 */
+  .welcome-box {
+    background: #fff;
+    padding: 24px 18px;
+    border-radius: 16px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+    margin: 14px 0;
+  }
+  .name-input {
+    width: 80%;
+    max-width: 280px;
+    padding: 12px 16px;
+    font-size: 18px;
+    border: 3px solid #f39c12;
+    border-radius: 12px;
+    text-align: center;
+    outline: none;
+    margin: 12px 0 18px 0;
+  }
+  .name-input:focus {
+    border-color: #d35400;
+    box-shadow: 0 0 8px rgba(243,156,18,0.35);
+  }
+  .primary-btn {
+    background: #10ac84;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(16,172,132,0.3);
+    transition: transform 0.1s;
+    margin: 6px;
+  }
+  .primary-btn:active { transform: scale(0.96); }
+  .secondary-btn {
+    background: #74b9ff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 6px;
+  }
+
+  /* 難度選擇按鈕 */
+  .level-group {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .level-btn {
+    border: 2px solid #dfe6e9;
+    background: #fff;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #636e72;
+    transition: all 0.2s;
+  }
+  .level-btn.active {
+    background: #ff9f43;
+    border-color: #e67e22;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(255,159,67,0.4);
+  }
+
+  /* 狀態列 */
+  .status-bar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .target-num {
+    display: inline-block;
+    background: #ffeaa7;
+    color: #d35400;
+    padding: 2px 12px;
+    border-radius: 8px;
+    font-size: 20px;
+    min-width: 30px;
+  }
+
+  /* 舒爾特方格 */
+  #schulte-grid {
+    display: grid;
+    gap: 6px;
+    margin: 0 auto 14px auto;
+    max-width: 480px;
+    aspect-ratio: 1 / 1;
+    touch-action: manipulation;
+  }
+  .cell {
+    background: #ffffff;
+    border: 2.5px solid #ffeaa7;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    color: #2d3436;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cell.ready-cell {
+    background: #f1f2f6;
+    border-color: #dfe6e9;
+    color: #b2bec3;
+    cursor: default;
+  }
+  .cell:active:not(.ready-cell) { transform: scale(0.92); }
+  .cell.correct {
+    background: #d4edda;
+    border-color: #28a745;
+    color: #155724;
+  }
+  .cell.wrong {
+    background: #f8d7da;
+    border-color: #e74c3c;
+    animation: shakeCell 0.25s;
+  }
+  @keyframes shakeCell {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+
+  /* 煙火畫布 */
+  #fireworks-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 20;
+    display: none;
+  }
+
+  /* 完成與排行榜畫面 */
+  .result-card {
+    position: relative;
+    z-index: 25;
+    background: rgba(255, 255, 255, 0.94);
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    margin-top: 10px;
+  }
+  .result-time {
+    font-size: 32px;
+    font-weight: bold;
+    color: #10ac84;
+    margin: 8px 0;
+  }
+  .leaderboard {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 15px;
+  }
+  .leaderboard th {
+    background: #ffeaa7;
+    color: #d35400;
+    padding: 8px;
+  }
+  .leaderboard td {
+    padding: 8px;
+    border-bottom: 1px solid #f1f2f6;
+  }
+  .leaderboard tr:nth-child(1) td { font-weight: bold; color: #e67e22; }
+</style>
+</head>
+<body>
+
+<div id="schulte-app">
+  <canvas id="fireworks-canvas"></canvas>
+  <h2>🔢 數字尋寶（舒爾特方格）</h2>
+
+  <!-- 畫面 1：輸入挑戰者姓名 -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-box">
+      <p style="font-size:17px; margin:0; color:#636e72;">歡迎來挑戰專注力與手眼協調！</p>
+      <p style="font-size:18px; font-weight:bold; margin:12px 0 4px 0;">請輸入挑戰者姓名：</p>
+      <input type="text" id="player-name-input" class="name-input" placeholder="例如：小寶、姊姊" maxlength="12" />
+      <br>
+      <button class="primary-btn" id="btn-enter-game">進入挑戰</button>
+    </div>
+  </div>
+
+  <!-- 畫面 2：選擇難度與進行遊戲 -->
+  <div id="screen-game" class="screen">
+    <div style="font-size:15px; color:#636e72; margin-bottom:6px;">
+      目前挑戰者：<strong id="current-player-label" style="color:#d35400;"></strong>
+      <button class="secondary-btn" id="btn-change-player" style="padding:4px 10px; font-size:13px;">換人玩</button>
+    </div>
+
+    <div class="level-group" id="level-group">
+      <button class="level-btn active" data-size="3">3×3</button>
+      <button class="level-btn" data-size="4">4×4</button>
+      <button class="level-btn" data-size="5">5×5</button>
+      <button class="level-btn" data-size="6">6×6</button>
+      <button class="level-btn" data-size="7">7×7</button>
+    </div>
+
+    <button class="primary-btn" id="btn-start-round" style="padding:11px 28px; font-size:17px; margin-bottom:10px;">🚀 開始挑戰！</button>
+
+    <div class="status-bar">
+      <span>🎯 下一個：<span id="next-target" class="target-num">1</span></span>
+      <span>⏱️ 時間：<span id="timer-val">0.00</span> 秒</span>
+    </div>
+
+    <div id="schulte-grid"></div>
+  </div>
+
+  <!-- 畫面 3：完成慶祝與前五名排行榜 -->
+  <div id="screen-result" class="screen">
+    <div class="result-card">
+      <h3 style="margin:0; color:#e67e22; font-size:24px;">🎉 恭喜完成挑戰！</h3>
+      <p id="result-player-msg" style="font-size:17px; margin:8px 0 2px 0;"></p>
+      <div class="result-time" id="result-time-val">0.00 秒</div>
+
+      <h4 style="margin:14px 0 6px 0; color:#2d3436;">🏆 <span id="lb-level-title">3×3</span> 排行榜（前五名）</h4>
+      <table class="leaderboard">
+        <thead>
+          <tr>
+            <th style="width:20%;">名次</th>
+            <th style="width:45%;">挑戰者</th>
+            <th style="width:35%;">完成秒數</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+      </table>
+
+      <button class="primary-btn" id="btn-play-again">再挑戰一次</button>
+      <button class="secondary-btn" id="btn-result-change-player">換一位挑戰者</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let playerName = '';
+  let gridSize = 3;
+  let nextNum = 1;
+  let totalNums = 9;
+  let startTime = 0;
+  let timerInterval = null;
+  let isPlaying = false;
+  let fwAnimId = null;
+
+  const STORAGE_KEY = 'schulte_leaderboard_v1';
+
+  // DOM
+  const screenWelcome = document.getElementById('screen-welcome');
+  const screenGame = document.getElementById('screen-game');
+  const screenResult = document.getElementById('screen-result');
+  const nameInput = document.getElementById('player-name-input');
+  const playerLabel = document.getElementById('current-player-label');
+  const gridEl = document.getElementById('schulte-grid');
+  const nextTargetEl = document.getElementById('next-target');
+  const timerEl = document.getElementById('timer-val');
+  const startRoundBtn = document.getElementById('btn-start-round');
+  const fwCanvas = document.getElementById('fireworks-canvas');
+  const fwCtx = fwCanvas.getContext('2d');
+
+  function showScreen(target) {
+    [screenWelcome, screenGame, screenResult].forEach(s => s.classList.remove('active'));
+    target.classList.add('active');
+    if (target !== screenResult) stopFireworks();
+  }
+
+  // 讀取與儲存排行榜
+  function loadLeaderboard() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveScore(size, name, timeSec) {
+    const data = loadLeaderboard();
+    const key = `${size}x${size}`;
+    if (!data[key]) data[key] = [];
+    data[key].push({ name: name, time: Number(timeSec) });
+    data[key].sort((a, b) => a.time - b.time);
+    data[key] = data[key].slice(0, 5); // 只保留前五名
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {}
+    return data[key];
+  }
+
+  function renderLeaderboard(size, list) {
+    document.getElementById('lb-level-title').textContent = `${size}×${size}`;
+    const tbody = document.getElementById('leaderboard-body');
+    tbody.innerHTML = '';
+    const medals = ['🥇 1', '🥈 2', '🥉 3', '4', '5'];
+    list.forEach((item, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${medals[idx]}</td>
+        <td>${item.name}</td>
+        <td>${item.time.toFixed(2)} 秒</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // 準備畫面（選定等級後尚未計時）
+  function prepareBoard() {
+    clearInterval(timerInterval);
+    isPlaying = false;
+    nextNum = 1;
+    totalNums = gridSize * gridSize;
+    nextTargetEl.textContent = '1';
+    timerEl.textContent = '0.00';
+    startRoundBtn.textContent = '🚀 開始挑戰！';
+
+    gridEl.innerHTML = '';
+    gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+    const fontMap = { 3: '32px', 4: '26px', 5: '22px', 6: '18px', 7: '15px' };
+    const fSize = fontMap[gridSize];
+
+    for (let i = 0; i < totalNums; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell ready-cell';
+      cell.textContent = '?';
+      cell.style.fontSize = fSize;
+      gridEl.appendChild(cell);
+    }
+  }
+
+  // 點選「開始挑戰！」後正式洗牌並開始計秒
+  function startRound() {
+    clearInterval(timerInterval);
+    isPlaying = true;
+    nextNum = 1;
+    totalNums = gridSize * gridSize;
+    nextTargetEl.textContent = nextNum;
+    timerEl.textContent = '0.00';
+    startRoundBtn.textContent = '🔄 重新洗牌重來';
+
+    const nums = shuffle(Array.from({ length: totalNums }, (_, i) => i + 1));
+    gridEl.innerHTML = '';
+    gridEl.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+
+    const fontMap = { 3: '34px', 4: '28px', 5: '23px', 6: '19px', 7: '16px' };
+    const fSize = fontMap[gridSize];
+
+    nums.forEach(num => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = num;
+      cell.style.fontSize = fSize;
+      cell.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (!isPlaying) return;
+        if (num === nextNum) {
+          cell.classList.add('correct');
+          if (nextNum === totalNums) {
+            finishGame();
+          } else {
+            nextNum++;
+            nextTargetEl.textContent = nextNum;
+          }
+        } else if (num > nextNum) {
+          cell.classList.remove('wrong');
+          void cell.offsetWidth;
+          cell.classList.add('wrong');
+        }
+      });
+      gridEl.appendChild(cell);
+    });
+
+    startTime = performance.now();
+    timerInterval = setInterval(() => {
+      const elapsed = (performance.now() - startTime) / 1000;
+      timerEl.textContent = elapsed.toFixed(2);
+    }, 50);
+  }
+
+  function finishGame() {
+    isPlaying = false;
+    clearInterval(timerInterval);
+    const finalTime = (performance.now() - startTime) / 1000;
+    timerEl.textContent = finalTime.toFixed(2);
+
+    const top5 = saveScore(gridSize, playerName, finalTime);
+    document.getElementById('result-player-msg').textContent = `${playerName} 完成了 ${gridSize}×${gridSize} 挑戰！`;
+    document.getElementById('result-time-val').textContent = `${finalTime.toFixed(2)} 秒`;
+    renderLeaderboard(gridSize, top5);
+
+    showScreen(screenResult);
+    startFireworks();
+  }
+
+  // 煙火動畫效果
+  let particles = [];
+  function createBurst() {
+    const colors = ['#ff7675', '#fdcb6e', '#55efc4', '#74b9ff', '#a29bfe', '#fd79a8'];
+    const x = Math.random() * fwCanvas.width * 0.8 + fwCanvas.width * 0.1;
+    const y = Math.random() * fwCanvas.height * 0.5 + fwCanvas.height * 0.1;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < 28; i++) {
+      const angle = (Math.PI * 2 / 28) * i;
+      const speed = 1.5 + Math.random() * 3.5;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        color
+      });
+    }
+  }
+
+  let burstTimer = null;
+  function startFireworks() {
+    const app = document.getElementById('schulte-app');
+    fwCanvas.width = app.clientWidth;
+    fwCanvas.height = app.clientHeight;
+    fwCanvas.style.display = 'block';
+    particles = [];
+    createBurst();
+    burstTimer = setInterval(createBurst, 650);
+
+    function loop() {
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.04;
+        p.alpha -= 0.016;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+        } else {
+          fwCtx.globalAlpha = p.alpha;
+          fwCtx.fillStyle = p.color;
+          fwCtx.beginPath();
+          fwCtx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+          fwCtx.fill();
+        }
+      }
+      fwCtx.globalAlpha = 1;
+      fwAnimId = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+  function stopFireworks() {
+    clearInterval(burstTimer);
+    cancelAnimationFrame(fwAnimId);
+    fwCanvas.style.display = 'none';
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  }
+
+  // 事件綁定
+  document.getElementById('btn-enter-game').addEventListener('click', () => {
+    const val = nameInput.value.trim();
+    playerName = val || '小勇士';
+    playerLabel.textContent = playerName;
+    showScreen(screenGame);
+    prepareBoard();
+  });
+
+  document.getElementById('btn-change-player').addEventListener('click', () => {
+    clearInterval(timerInterval);
+    isPlaying = false;
+    showScreen(screenWelcome);
+  });
+
+  document.getElementById('btn-result-change-player').addEventListener('click', () => {
+    showScreen(screenWelcome);
+  });
+
+  document.getElementById('btn-play-again').addEventListener('click', () => {
+    showScreen(screenGame);
+    prepareBoard();
+  });
+
+  startRoundBtn.addEventListener('click', startRound);
+
+  document.querySelectorAll('#level-group .level-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#level-group .level-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      gridSize = Number(btn.dataset.size);
+      prepareBoard();
+    });
+  });
+})();
+</script>
+</body>
+</html>
