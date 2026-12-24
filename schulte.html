@@ -2,12 +2,19 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>數字尋寶（舒爾特方格）</title>
 <style>
-  #schulte-app {
+  body {
+    margin: 0;
+    padding: 12px;
+    background: #f5efe0;
     font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  }
+  #schulte-app {
     max-width: 580px;
     margin: 0 auto;
-    padding: 20px;
+    padding: 18px;
     background: #fff9f0;
     border-radius: 22px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.12);
@@ -16,11 +23,28 @@
     color: #2d3436;
     position: relative;
     overflow: hidden;
+    touch-action: manipulation;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
   }
   #schulte-app h2 {
-    margin: 0 0 12px 0;
+    margin: 0;
     color: #e67e22;
-    font-size: 25px;
+    font-size: 22px;
+  }
+  .home-link {
+    text-decoration: none;
+    background: #fff;
+    color: #636e72;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: bold;
+    border: 2px solid #dfe6e9;
   }
   .screen { display: none; }
   .screen.active { display: block; }
@@ -143,7 +167,7 @@
     color: #2d3436;
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0,0,0,0.06);
-    transition: background 0.15s, transform 0.1s;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent;
   }
   .cell.ready-cell {
@@ -161,6 +185,7 @@
   .cell.wrong {
     background: #f8d7da;
     border-color: #e74c3c;
+    color: #721c24;
     animation: shakeCell 0.25s;
   }
   @keyframes shakeCell {
@@ -217,7 +242,10 @@
 
 <div id="schulte-app">
   <canvas id="fireworks-canvas"></canvas>
-  <h2>🔢 數字尋寶（舒爾特方格）</h2>
+  <div class="header-row">
+    <h2>🔢 數字尋寶（舒爾特方格）</h2>
+    <a class="home-link" href="index.html">⬅ 回大廳</a>
+  </div>
 
   <!-- 畫面 1：輸入挑戰者姓名 -->
   <div id="screen-welcome" class="screen active">
@@ -293,7 +321,6 @@
 
   const STORAGE_KEY = 'schulte_leaderboard_v1';
 
-  // DOM
   const screenWelcome = document.getElementById('screen-welcome');
   const screenGame = document.getElementById('screen-game');
   const screenResult = document.getElementById('screen-result');
@@ -312,7 +339,6 @@
     if (target !== screenResult) stopFireworks();
   }
 
-  // 讀取與儲存排行榜
   function loadLeaderboard() {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -327,7 +353,7 @@
     if (!data[key]) data[key] = [];
     data[key].push({ name: name, time: Number(timeSec) });
     data[key].sort((a, b) => a.time - b.time);
-    data[key] = data[key].slice(0, 5); // 只保留前五名
+    data[key] = data[key].slice(0, 5);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (e) {}
@@ -359,7 +385,6 @@
     return a;
   }
 
-  // 準備畫面（選定等級後尚未計時）
   function prepareBoard() {
     clearInterval(timerInterval);
     isPlaying = false;
@@ -383,7 +408,21 @@
     }
   }
 
-  // 點選「開始挑戰！」後正式洗牌並開始計秒
+  // 讓格子短暫變色（正確 1 秒、錯誤 1.5 秒）後自動恢復原本顏色
+  function flashCell(cell, className, durationMs) {
+    if (cell._flashTimer) {
+      clearTimeout(cell._flashTimer);
+    }
+    cell.classList.remove('correct', 'wrong');
+    void cell.offsetWidth; // 重新觸發動畫
+    cell.classList.add(className);
+
+    cell._flashTimer = setTimeout(() => {
+      cell.classList.remove('correct', 'wrong');
+      cell._flashTimer = null;
+    }, durationMs);
+  }
+
   function startRound() {
     clearInterval(timerInterval);
     isPlaying = true;
@@ -409,17 +448,17 @@
         e.preventDefault();
         if (!isPlaying) return;
         if (num === nextNum) {
-          cell.classList.add('correct');
+          // 正確：綠色顯示 1 秒後恢復原狀
+          flashCell(cell, 'correct', 1000);
           if (nextNum === totalNums) {
             finishGame();
           } else {
             nextNum++;
             nextTargetEl.textContent = nextNum;
           }
-        } else if (num > nextNum) {
-          cell.classList.remove('wrong');
-          void cell.offsetWidth;
-          cell.classList.add('wrong');
+        } else {
+          // 錯誤：紅色顯示 1.5 秒後恢復原狀
+          flashCell(cell, 'wrong', 1500);
         }
       });
       gridEl.appendChild(cell);
